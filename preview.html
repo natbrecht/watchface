@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Simple Edge — Wear OS 5+ Watch Face Preview (Galaxy Watch 7)</title>
+<style>
+  :root {
+    --bg: #0c0d10;
+    --panel: #15171c;
+    --border: #262a34;
+    --text: #eceef2;
+    --muted: #8b92a1;
+    --accent: #ff3b30;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 50% 25%, #171a22 0%, var(--bg) 70%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    gap: 24px;
+  }
+  h1 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: 0.02em; }
+  .subtitle { color: var(--muted); font-size: 0.875rem; margin-top: 4px; text-align: center; }
+  .stage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 36px;
+  }
+  .bezel {
+    width: 390px;
+    height: 390px;
+    border-radius: 50%;
+    padding: 16px;
+    background: linear-gradient(145deg, #2d3038 0%, #14161a 55%, #23262e 100%);
+    box-shadow:
+      0 24px 60px rgba(0,0,0,0.7),
+      inset 0 2px 3px rgba(255,255,255,0.12),
+      inset 0 -3px 8px rgba(0,0,0,0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #000;
+    box-shadow: inset 0 0 0 2px #09090b;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    width: 330px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .section-title {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  button {
+    background: #1d2028;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button:hover { border-color: #454c5e; }
+  button.active {
+    background: #2b303d;
+    border-color: #ffffff;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  button.aod-on {
+    background: #1a1f2b;
+    border-color: #8ab4f8;
+    color: #c2dbff;
+    font-weight: 600;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .stat {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    color: var(--muted);
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .stat strong { color: var(--text); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+  <div style="text-align:center">
+    <h1>Simple Edge — Galaxy Watch 7 (Wear OS 5+ / WFF v2)</h1>
+    <div class="subtitle">Solid capsule hands + subtle edge markers · Outlined hands &amp; edge markers in Always-On Display</div>
+  </div>
+
+  <div class="stage">
+    <div class="bezel">
+      <div class="screen">
+        <canvas id="watch" width="450" height="450"></canvas>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div>
+        <div class="section-title">Display Mode</div>
+        <div class="btn-grid">
+          <button id="btnActive" class="active">Active</button>
+          <button id="btnAod">AOD (Outlined)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Edge Markers (Watch Customize Menu)</div>
+        <div class="btn-grid">
+          <button data-style="lines_all" class="style-btn active">Fine Lines (60)</button>
+          <button data-style="lines_hours" class="style-btn">Hour Lines (12)</button>
+          <button data-style="dots_all" class="style-btn">Micro Dots (60)</button>
+          <button data-style="dots_hours" class="style-btn">Hour Dots (12)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Time Mode</div>
+        <div class="btn-grid">
+          <button id="btnLive" class="active">Live Time</button>
+          <button id="btnPhoto">Photo Pose (12:55)</button>
+        </div>
+        <div style="margin-top: 12px;">
+          <div class="row" style="font-size:0.8rem;color:var(--muted);margin-bottom:4px;">
+            <span>Manual Scrub</span>
+            <span id="timeReadout" style="color:var(--text);font-variant-numeric:tabular-nums;">--:--:--</span>
+          </div>
+          <input id="timeSlider" type="range" min="0" max="43199" value="36572" />
+        </div>
+      </div>
+
+      <div class="stat">
+        <span>On-Pixel Ratio (OPR)</span>
+        <strong id="oprVal">--%</strong>
+      </div>
+    </div>
+  </div>
+
+<script>
+const canvas = document.getElementById('watch');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+let isAod = false;
+let markerStyle = 'lines_all';
+let liveMode = true;
+let manualSeconds = 12 * 3600 + 55 * 60 + 25;
+
+const btnActive = document.getElementById('btnActive');
+const btnAod = document.getElementById('btnAod');
+const btnLive = document.getElementById('btnLive');
+const btnPhoto = document.getElementById('btnPhoto');
+const slider = document.getElementById('timeSlider');
+const timeReadout = document.getElementById('timeReadout');
+const oprVal = document.getElementById('oprVal');
+
+btnActive.onclick = () => { isAod = false; syncButtons(); drawFrame(); updateOPR(); };
+btnAod.onclick = () => { isAod = true; syncButtons(); drawFrame(); updateOPR(); };
+
+document.querySelectorAll('.style-btn').forEach(btn => {
+  btn.onclick = () => {
+    markerStyle = btn.dataset.style;
+    document.querySelectorAll('.style-btn').forEach(b => b.classList.toggle('active', b === btn));
+    drawFrame();
+    updateOPR();
+  };
+});
+
+btnLive.onclick = () => { liveMode = true; syncButtons(); };
+btnPhoto.onclick = () => {
+  liveMode = false;
+  manualSeconds = 55 * 60 + 25; // 12:55:25
+  slider.value = manualSeconds;
+  syncButtons();
+  drawFrame();
+  updateOPR();
+};
+
+slider.oninput = () => {
+  liveMode = false;
+  manualSeconds = Number(slider.value);
+  syncButtons();
+  drawFrame();
+  updateOPR();
+};
+
+function syncButtons() {
+  btnActive.className = !isAod ? 'active' : '';
+  btnAod.className = isAod ? 'aod-on' : '';
+  btnLive.className = liveMode ? 'active' : '';
+  btnPhoto.className = !liveMode ? 'active' : '';
+}
+
+function drawCapsule(rStart, rEnd, width, outlined) {
+  const halfW = width / 2;
+  const yTop = -rEnd;
+  const len = rEnd - rStart;
+  ctx.beginPath();
+  ctx.roundRect(-halfW, yTop, width, len, halfW);
+  if (outlined) {
+    ctx.fillStyle = '#000000';
+    ctx.fill();
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+    // Inset path so outer edge matches active hand exactly
+    const inset = 1.3;
+    ctx.beginPath();
+    ctx.roundRect(-halfW + inset, yTop + inset, width - 2 * inset, len - 2 * inset, halfW - inset);
+    ctx.fillStyle = '#000000';
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  }
+}
+
+function drawEdgeMarkers(alphaScale) {
+  ctx.save();
+  ctx.translate(225, 225);
+  ctx.globalAlpha = alphaScale;
+
+  if (markerStyle === 'lines_all' || markerStyle === 'lines_hours') {
+    const count = markerStyle === 'lines_all' ? 60 : 12;
+    const step = 360 / count;
+    for (let i = 0; i < count; i++) {
+      const deg = i * step;
+      const isCardinal = markerStyle === 'lines_all' ? (i % 15 === 0) : (i % 3 === 0);
+      const isHour = markerStyle === 'lines_all' ? (i % 5 === 0) : true;
+
+      let rIn, w, color;
+      if (isCardinal) {
+        rIn = 212.0; w = 2.8; color = '#ffffff';
+      } else if (isHour) {
+        rIn = 214.5; w = 2.2; color = 'rgba(255,255,255,0.88)';
+      } else {
+        rIn = 217.5; w = 1.55; color = 'rgba(255,255,255,0.63)';
+      }
+
+      ctx.save();
+      ctx.rotate((deg * Math.PI) / 180);
+      ctx.beginPath();
+      ctx.moveTo(0, -rIn);
+      ctx.lineTo(0, -222.5);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = w;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else {
+    const count = markerStyle === 'dots_all' ? 60 : 12;
+    const step = 360 / count;
+    const rRing = 219.0;
+    for (let i = 0; i < count; i++) {
+      const rad = ((i * step - 90) * Math.PI) / 180;
+      const x = Math.cos(rad) * rRing;
+      const y = Math.sin(rad) * rRing;
+      const isCardinal = markerStyle === 'dots_all' ? (i % 15 === 0) : (i % 3 === 0);
+      const isHour = markerStyle === 'dots_all' ? (i % 5 === 0) : true;
+      let r, color;
+      if (isCardinal) { r = 3.2; color = '#ffffff'; }
+      else if (isHour) { r = 2.35; color = 'rgba(255,255,255,0.88)'; }
+      else { r = 1.3; color = 'rgba(255,255,255,0.61)'; }
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function getTimeParts() {
+  if (liveMode) {
+    const now = new Date();
+    const h = now.getHours() % 12;
+    const m = now.getMinutes();
+    const s = now.getSeconds() + now.getMilliseconds() / 1000;
+    return { h, m, s, displayH: now.getHours() };
+  }
+  const total = manualSeconds;
+  const h = Math.floor(total / 3600) % 12;
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return { h, m, s, displayH: h === 0 ? 12 : h };
+}
+
+function drawFrame() {
+  const { h, m, s, displayH } = getTimeParts();
+  const hh = String(displayH).padStart(2, '0');
+  const mm = String(m).padStart(2, '0');
+  const ss = String(Math.floor(s)).padStart(2, '0');
+  timeReadout.textContent = isAod ? `${hh}:${mm} (AOD)` : `${hh}:${mm}:${ss}`;
+
+  ctx.clearRect(0, 0, 450, 450);
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, 450, 450);
+
+  // Edge markers
+  drawEdgeMarkers(isAod ? 185 / 255 : 1.0);
+
+  const hourAngle = ((h + m / 60 + s / 3600) * 30) * Math.PI / 180;
+  // Discrete 1-minute jump (snaps only on the full minute in both Active & AOD)
+  const minAngle = (m * 6) * Math.PI / 180;
+  const secAngle = (s * 6) * Math.PI / 180;
+
+  // Hour hand
+  ctx.save();
+  ctx.translate(225, 225);
+  ctx.rotate(hourAngle);
+  drawCapsule(27.0, 138, 20, isAod);
+  ctx.restore();
+
+  // Minute hand
+  ctx.save();
+  ctx.translate(225, 225);
+  ctx.rotate(minAngle);
+  drawCapsule(27.0, 219, 20, isAod);
+  ctx.restore();
+
+  // Second hand (Active only)
+  if (!isAod) {
+    ctx.save();
+    ctx.translate(225, 225);
+    ctx.rotate(secAngle);
+    ctx.fillStyle = '#ff3b30';
+    ctx.beginPath();
+    ctx.roundRect(-1.7, -221.5, 3.4, 223.5, 1.7);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(-3.5, -2, 7.0, 62, 3.5);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Hollow center ring
+  ctx.save();
+  ctx.translate(225, 225);
+  ctx.beginPath();
+  ctx.arc(0, 0, 16.0, 0, Math.PI * 2);
+  ctx.fillStyle = isAod ? 'rgba(226,226,226,0.86)' : '#ffffff';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, isAod ? 13.2 : 10.6, 0, Math.PI * 2);
+  ctx.fillStyle = '#000000';
+  ctx.fill();
+  ctx.restore();
+}
+
+function updateOPR() {
+  const data = ctx.getImageData(0, 0, 450, 450).data;
+  let total = 0, lum = 0;
+  for (let y = 0; y < 450; y++) {
+    for (let x = 0; x < 450; x++) {
+      const dx = x - 225, dy = y - 225;
+      if (dx * dx + dy * dy <= 225 * 225) {
+        total++;
+        const i = (y * 450 + x) * 4;
+        lum += (data[i] + data[i + 1] + data[i + 2]) / (3 * 255);
+      }
+    }
+  }
+  oprVal.textContent = `${((lum / total) * 100).toFixed(2)}%`;
+}
+
+let oprTick = 0;
+function loop() {
+  if (liveMode) {
+    drawFrame();
+    if (++oprTick % 30 === 0) updateOPR();
+  }
+  requestAnimationFrame(loop);
+}
+
+drawFrame();
+updateOPR();
+loop();
+</script>
+</body>
+</html>

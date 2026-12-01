@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+    <Metadata key="CLOCK_TYPE" value="ANALOG" />
+    <Metadata key="PREVIEW_TIME" value="10:09:32" />
+
+    <!-- User Customization: Edge Marker Style -->
+    <UserConfigurations>
+        <ListConfiguration
+            id="edge_markers"
+            displayName="edge_markers_title"
+            screenReaderText="edge_markers_title"
+            defaultValue="lines_all">
+            <ListOption
+                id="lines_all"
+                displayName="markers_lines_all"
+                screenReaderText="markers_lines_all"
+                icon="ic_markers_lines_all" />
+            <ListOption
+                id="lines_hours"
+                displayName="markers_lines_hours"
+                screenReaderText="markers_lines_hours"
+                icon="ic_markers_lines_hours" />
+            <ListOption
+                id="dots_all"
+                displayName="markers_dots_all"
+                screenReaderText="markers_dots_all"
+                icon="ic_markers_dots_all" />
+            <ListOption
+                id="dots_hours"
+                displayName="markers_dots_hours"
+                screenReaderText="markers_dots_hours"
+                icon="ic_markers_dots_hours" />
+        </ListConfiguration>
+    </UserConfigurations>
+
+    <!-- Pure OLED Black Background -->
+    <Scene backgroundColor="#FF000000">
+
+        <!-- Subtle Edge Markers (tucked right against outer rim; visible in Active & AOD) -->
+        <ListConfiguration id="edge_markers">
+            <ListOption id="lines_all">
+                <PartImage x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="155" />
+                    <Image resource="dial_lines_all" />
+                </PartImage>
+            </ListOption>
+            <ListOption id="lines_hours">
+                <PartImage x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="155" />
+                    <Image resource="dial_lines_hours" />
+                </PartImage>
+            </ListOption>
+            <ListOption id="dots_all">
+                <PartImage x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="155" />
+                    <Image resource="dial_dots_all" />
+                </PartImage>
+            </ListOption>
+            <ListOption id="dots_hours">
+                <PartImage x="0" y="0" width="450" height="450">
+                    <Variant mode="AMBIENT" target="alpha" value="155" />
+                    <Image resource="dial_dots_hours" />
+                </PartImage>
+            </ListOption>
+        </ListConfiguration>
+
+        <!-- Analog Hour Hand (exact 225, 225 pivot) -->
+        <AnalogClock x="0" y="0" width="450" height="450">
+
+            <!-- Hour Hand: Solid capsule in Active mode -->
+            <HourHand
+                resource="hand_hour"
+                x="210" y="72"
+                width="30" height="180"
+                pivotX="0.5" pivotY="0.85"
+                alpha="255">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+            </HourHand>
+
+            <!-- Hour Hand: Outlined hollow capsule in AOD (alpha=220 avoids stale-frame MCU wake jump) -->
+            <HourHand
+                resource="hand_hour_aod"
+                x="210" y="72"
+                width="30" height="180"
+                pivotX="0.5" pivotY="0.85"
+                alpha="0">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+            </HourHand>
+
+        </AnalogClock>
+
+        <!-- Minute Hand: Discrete 1-minute jump ([MINUTE] * 6) in BOTH Active and AOD modes -->
+        <PartImage
+            x="210" y="0"
+            width="30" height="240"
+            pivotX="0.5" pivotY="0.9375"
+            alpha="255">
+            <Transform target="angle" value="[MINUTE] * 6" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Image resource="hand_minute" />
+        </PartImage>
+
+        <PartImage
+            x="210" y="0"
+            width="30" height="240"
+            pivotX="0.5" pivotY="0.9375"
+            alpha="0">
+            <Transform target="angle" value="[MINUTE] * 6" />
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Image resource="hand_minute_aod" />
+        </PartImage>
+
+        <!-- Analog Second Hand: Full-length needle + counterweight with native display-rate sweep -->
+        <AnalogClock x="0" y="0" width="450" height="450">
+            <SecondHand
+                resource="hand_second"
+                x="210" y="0"
+                width="30" height="300"
+                pivotX="0.5" pivotY="0.75"
+                alpha="255">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Sweep frequency="SYNC_TO_DEVICE" />
+            </SecondHand>
+        </AnalogClock>
+
+        <!-- Center Hollow Ring: Active weight (enlarged to exact photo ratio) -->
+        <PartImage x="195" y="195" width="60" height="60" alpha="255">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Image resource="center_cap" />
+        </PartImage>
+
+        <!-- Center Hollow Ring: Matching hairline outline weight in AOD -->
+        <PartImage x="195" y="195" width="60" height="60" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Image resource="center_cap_aod" />
+        </PartImage>
+
+    </Scene>
+</WatchFace>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Simple Edge</string>
+    <string name="watch_face_name">Simple Edge</string>
+
+    <!-- User Configuration Labels -->
+    <string name="edge_markers_title">Edge Markers</string>
+    <string name="markers_lines_all">Fine Lines (Hours &amp; Min)</string>
+    <string name="markers_lines_hours">Hour Lines (12)</string>
+    <string name="markers_dots_all">Micro Dots (Hours &amp; Min)</string>
+    <string name="markers_dots_hours">Hour Dots (12)</string>
+</resources>
